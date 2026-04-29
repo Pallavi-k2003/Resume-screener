@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentLens — AI Resume Screener</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f0e0c;
+    --paper: #f5f2ed;
+    --cream: #ede9e1;
+    --warm: #e8e2d8;
+    --border: #d4cfc6;
+    --accent: #1a472a;
+    --accent-light: #2d6a4f;
+    --gold: #b8860b;
+    --gold-light: #d4a017;
+    --red: #8b1a1a;
+    --red-light: #c0392b;
+    --orange: #8b4513;
+    --muted: #7a7570;
+    --success: #1a472a;
+    --shadow: 0 2px 12px rgba(15,14,12,0.08);
+    --shadow-lg: 0 8px 40px rgba(15,14,12,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Geist', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--ink);
+    padding: 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .logo-name {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.5rem;
+    color: var(--paper);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-tag {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.62rem;
+    color: #666;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid #333;
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+
+  .header-badges {
+    display: flex;
+    gap: 8px;
+  }
+
+  .hbadge {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.62rem;
+    padding: 4px 10px;
+    border-radius: 3px;
+    border: 1px solid #2a2a2a;
+    color: #888;
+    letter-spacing: 0.08em;
+  }
+
+  .hbadge.on { border-color: #2d6a4f; color: #4caf80; }
+  .hbadge.off { border-color: #5c1a1a; color: #e57373; }
+
+  /* ── Layout ── */
+  .main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 32px;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* ── Panel ── */
+  .panel {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .panel-head {
+    padding: 20px 24px 18px;
+    border-bottom: 1px solid var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
+  }
+
+  .panel-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .panel-body { padding: 24px; }
+
+  /* ── Form elements ── */
+  label {
+    display: block;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: 'Geist', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 300;
+    color: var(--ink);
+    resize: vertical;
+    min-height: 180px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  textarea:focus { border-color: var(--accent); }
+  textarea::placeholder { color: var(--muted); font-style: italic; }
+
+  /* ── Drop zone ── */
+  .dropzone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--paper);
+    position: relative;
+  }
+
+  .dropzone:hover, .dropzone.drag-over {
+    border-color: var(--accent);
+    background: rgba(26,71,42,0.04);
+  }
+
+  .dropzone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .dz-icon { font-size: 2rem; margin-bottom: 10px; }
+
+  .dz-title {
+    font-family: 'Geist', sans-serif;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .dz-sub {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  /* ── File list ── */
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.82rem;
+  }
+
+  .file-icon { font-size: 1rem; }
+
+  .file-name {
+    flex: 1;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-size {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+  }
+
+  .file-remove {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 2px;
+    transition: color 0.2s;
+  }
+
+  .file-remove:hover { color: var(--red); }
+
+  /* ── Submit button ── */
+  .btn-screen {
+    width: 100%;
+    padding: 16px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 8px;
+    font-family: 'Geist', sans-serif;
+    font-weight: 500;
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .btn-screen:hover { background: #2a2a2a; transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn-screen:active { transform: translateY(0); }
+  .btn-screen:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .btn-icon { font-size: 1.1rem; }
+
+  /* ── Divider ── */
+  .form-gap { margin-top: 20px; }
+
+  /* ── Results panel ── */
+  .results-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  .results-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+  }
+
+  .results-meta {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Candidate card ── */
+  .card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s, transform 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--cream);
+  }
+
+  /* Rank badge */
+  .rank-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    border: 2px solid;
+  }
+
+  .rank-1 { background: #fdf8e1; border-color: var(--gold); color: var(--gold); }
+  .rank-2 { background: #f5f5f5; border-color: #aaa; color: #777; }
+  .rank-3 { background: #fdf1e8; border-color: #cd7f32; color: #cd7f32; }
+  .rank-other { background: var(--paper); border-color: var(--border); color: var(--muted); }
+
+  .card-info { flex: 1; min-width: 0; }
+
+  .card-filename {
+    font-weight: 500;
+    font-size: 0.95rem;
+    color: var(--ink);
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .meta-tag {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  /* Score ring */
+  .score-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .score-ring {
+    position: relative;
+    width: 64px;
+    height: 64px;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+
+  .score-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-num {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .score-pct {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.5rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .grade-badge {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 0.08em;
+  }
+
+  .grade-A { background: rgba(26,71,42,0.1); color: var(--accent); }
+  .grade-B { background: rgba(26,71,42,0.07); color: var(--accent-light); }
+  .grade-C { background: rgba(184,134,11,0.1); color: var(--gold); }
+  .grade-D { background: rgba(139,69,19,0.1); color: var(--orange); }
+  .grade-F { background: rgba(139,26,26,0.1); color: var(--red); }
+
+  /* Card body */
+  .card-body { padding: 16px 24px 20px; }
+
+  .verdict {
+    font-size: 0.88rem;
+    margin-bottom: 14px;
+    font-weight: 500;
+  }
+
+  /* Score bars */
+  .score-bars { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; }
+
+  .bar-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    width: 100px;
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--cream);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+    background: var(--accent);
+  }
+
+  .bar-val {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    width: 36px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Keywords */
+  .kw-section { margin-top: 12px; }
+
+  .kw-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .kw-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .kw-tag {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.65rem;
+    padding: 3px 9px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+  }
+
+  .kw-matched { background: rgba(26,71,42,0.08); color: var(--accent); border: 1px solid rgba(26,71,42,0.15); }
+  .kw-missing { background: rgba(139,26,26,0.06); color: var(--red); border: 1px solid rgba(139,26,26,0.12); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 60px 40px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.4; }
+
+  .empty-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.3rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .empty-sub {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--border);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Loading ── */
+  .loading-state {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 60px 40px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--cream);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.2rem;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+
+  .loading-sub {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Error ── */
+  .error-box {
+    background: rgba(139,26,26,0.04);
+    border: 1px solid rgba(139,26,26,0.2);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--red);
+    margin-top: 12px;
+    display: none;
+  }
+
+  /* ── Summary strip ── */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .stat-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-num {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.8rem;
+    line-height: 1;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-family: 'Geist Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .header { padding: 0 20px; }
+    .summary-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <span class="logo-name">TalentLens</span>
+    <span class="logo-tag">AI Screener</span>
+  </div>
+  <div class="header-badges" id="headerBadges">
+    <div class="hbadge" id="badgeEngine">Engine: Loading...</div>
+    <div class="hbadge" id="badgePDF">PDF: —</div>
+    <div class="hbadge" id="badgeDOCX">DOCX: —</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- ── Left Panel: Input ── -->
+  <div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Screening Setup</span>
+        <span class="panel-num">01 / CONFIG</span>
+      </div>
+      <div class="panel-body">
+
+        <!-- Job Description -->
+        <label>Job Description</label>
+        <textarea id="jdText" placeholder="Paste the full job description here — include required skills, responsibilities, qualifications, and experience level..."></textarea>
+
+        <div class="form-gap"></div>
+
+        <!-- Resume Upload -->
+        <label>Upload Resumes</label>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" multiple accept=".pdf,.docx,.doc,.txt">
+          <div class="dz-icon">📄</div>
+          <div class="dz-title">Drop resumes here or click to browse</div>
+          <div class="dz-sub">PDF · DOCX · TXT — up to 10 MB each</div>
+        </div>
+
+        <div class="file-list" id="fileList"></div>
+
+        <div class="error-box" id="errorBox"></div>
+
+        <button class="btn-screen" id="screenBtn" onclick="runScreening()">
+          <span class="btn-icon">🔍</span>
+          Screen & Rank Candidates
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Right Panel: Results ── -->
+  <div class="results-panel" id="resultsPanel">
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">Results will appear here</div>
+      <div class="empty-sub">Upload resumes and paste a job description to begin</div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" id="loadingState">
+      <div class="spinner"></div>
+      <div class="loading-title">Analysing candidates...</div>
+      <div class="loading-sub">Running embeddings & similarity matching</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Status badges ────────────────────────────────────────────────────────────
+fetch('/status').then(r => r.json()).then(d => {
+  const eng = document.getElementById('badgeEngine');
+  const pdf = document.getElementById('badgePDF');
+  const docx = document.getElementById('badgeDOCX');
+  eng.textContent = d.transformer ? 'Engine: Transformer' : 'Engine: TF-IDF';
+  eng.className = 'hbadge on';
+  pdf.textContent = `PDF: ${d.pdf ? 'Ready' : 'Install pdfplumber'}`;
+  pdf.className = `hbadge ${d.pdf ? 'on' : 'off'}`;
+  docx.textContent = `DOCX: ${d.docx ? 'Ready' : 'Install python-docx'}`;
+  docx.className = `hbadge ${d.docx ? 'on' : 'off'}`;
+}).catch(() => {});
+
+// ── File handling ────────────────────────────────────────────────────────────
+let selectedFiles = [];
+
+const fileInput = document.getElementById('fileInput');
+const dropzone = document.getElementById('dropzone');
+
+fileInput.addEventListener('change', e => addFiles(e.target.files));
+
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('drag-over');
+  addFiles(e.dataTransfer.files);
+});
+
+function addFiles(fileList) {
+  for (const f of fileList) {
+    if (!selectedFiles.find(x => x.name === f.name)) {
+      selectedFiles.push(f);
+    }
+  }
+  renderFileList();
+}
+
+function removeFile(name) {
+  selectedFiles = selectedFiles.filter(f => f.name !== name);
+  renderFileList();
+}
+
+function renderFileList() {
+  const list = document.getElementById('fileList');
+  list.innerHTML = '';
+  for (const f of selectedFiles) {
+    const ext = f.name.split('.').pop().toUpperCase();
+    const icons = { PDF: '📕', DOCX: '📘', DOC: '📘', TXT: '📄' };
+    const size = f.size < 1024*1024 ? `${(f.size/1024).toFixed(0)} KB` : `${(f.size/1024/1024).toFixed(1)} MB`;
+    const div = document.createElement('div');
+    div.className = 'file-item';
+    div.innerHTML = `
+      <span class="file-icon">${icons[ext] || '📄'}</span>
+      <span class="file-name">${f.name}</span>
+      <span class="file-size">${size}</span>
+      <button class="file-remove" onclick="removeFile('${f.name}')" title="Remove">✕</button>
+    `;
+    list.appendChild(div);
+  }
+}
+
+// ── Screening ────────────────────────────────────────────────────────────────
+async function runScreening() {
+  const jd = document.getElementById('jdText').value.trim();
+  const errorBox = document.getElementById('errorBox');
+  errorBox.style.display = 'none';
+
+  if (!jd) {
+    showError('Please paste a job description first.');
+    return;
+  }
+  if (selectedFiles.length === 0) {
+    showError('Please upload at least one resume.');
+    return;
+  }
+
+  setLoading(true);
+
+  const form = new FormData();
+  form.append('jd_text', jd);
+  for (const f of selectedFiles) form.append('resumes', f);
+
+  try {
+    const res = await fetch('/screen', { method: 'POST', body: form });
+    const data = await res.json();
+
+    if (!res.ok || data.error) {
+      showError(data.error || 'Screening failed.');
+      setLoading(false);
+      return;
+    }
+
+    renderResults(data);
+  } catch (e) {
+    showError('Could not connect to server. Make sure app.py is running.');
+  }
+
+  setLoading(false);
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.textContent = '⚠ ' + msg;
+  box.style.display = 'block';
+}
+
+function setLoading(val) {
+  document.getElementById('screenBtn').disabled = val;
+  document.getElementById('loadingState').style.display = val ? 'block' : 'none';
+  document.getElementById('emptyState').style.display = val ? 'none' : (currentResults.length ? 'none' : 'block');
+}
+
+let currentResults = [];
+
+function renderResults(data) {
+  currentResults = data.results;
+  const panel = document.getElementById('resultsPanel');
+
+  // Clear old cards
+  panel.querySelectorAll('.card, .summary-strip, .results-header').forEach(el => el.remove());
+  document.getElementById('emptyState').style.display = 'none';
+
+  const results = data.results;
+  const topScore = results[0]?.score || 0;
+  const avgScore = results.length ? (results.reduce((a,r) => a+r.score, 0) / results.length).toFixed(1) : 0;
+  const strongCount = results.filter(r => r.grade === 'A' || r.grade === 'B').length;
+
+  // Header
+  const hdr = document.createElement('div');
+  hdr.className = 'results-header';
+  hdr.innerHTML = `
+    <span class="results-title">Ranked Candidates</span>
+    <span class="results-meta">${results.length} screened · ${data.errors?.length || 0} errors</span>
+  `;
+  panel.insertBefore(hdr, panel.firstChild);
+
+  // Summary strip
+  const strip = document.createElement('div');
+  strip.className = 'summary-strip';
+  strip.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-num">${results.length}</div>
+      <div class="stat-label">Total Screened</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${strongCount}</div>
+      <div class="stat-label">Strong Matches</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${topScore}%</div>
+      <div class="stat-label">Top Score</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${avgScore}%</div>
+      <div class="stat-label">Avg Score</div>
+    </div>
+  `;
+  panel.appendChild(strip);
+
+  // Cards
+  results.forEach((r, idx) => {
+    const card = buildCard(r, idx);
+    panel.appendChild(card);
+  });
+}
+
+function buildCard(r, idx) {
+  const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : 'rank-other';
+  const rankLabel = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${r.rank}`;
+
+  // SVG ring
+  const pct = r.score / 100;
+  const r2 = 28, circ = 2 * Math.PI * r2;
+  const dash = pct * circ;
+  const color = r.grade === 'A' ? '#1a472a' : r.grade === 'B' ? '#2d6a4f' : r.grade === 'C' ? '#b8860b' : r.grade === 'D' ? '#8b4513' : '#8b1a1a';
+
+  const matchedSlice = r.matched_keywords.slice(0, 8);
+  const missingSlice = r.missing_keywords.slice(0, 5);
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.animationDelay = `${idx * 0.06}s`;
+
+  card.innerHTML = `
+    <div class="card-top">
+      <div class="rank-badge ${rankClass}">${rankLabel}</div>
+      <div class="card-info">
+        <div class="card-filename">${escHtml(r.filename)}</div>
+        <div class="card-meta">
+          <span class="meta-tag">🎓 ${r.education}</span>
+          <span class="meta-tag">💼 ${r.experience_years > 0 ? r.experience_years + ' yrs exp' : 'Exp unknown'}</span>
+          <span class="meta-tag">⚙ ${r.method === 'transformer' ? 'Transformer' : 'TF-IDF'}</span>
+        </div>
+      </div>
+      <div class="score-area">
+        <div class="score-ring">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="${r2}" fill="none" stroke="#f0ece4" stroke-width="4"/>
+            <circle cx="32" cy="32" r="${r2}" fill="none" stroke="${color}" stroke-width="4"
+              stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"
+              stroke-linecap="round"/>
+          </svg>
+          <div class="score-ring-text">
+            <span class="score-num" style="color:${color}">${r.score}</span>
+            <span class="score-pct">/ 100</span>
+          </div>
+        </div>
+        <span class="grade-badge grade-${r.grade}">${r.grade}</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="verdict">${r.verdict}</div>
+      <div class="score-bars">
+        <div class="bar-row">
+          <span class="bar-label">Semantic Sim.</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${r.similarity}%;background:#1a472a"></div></div>
+          <span class="bar-val">${r.similarity}%</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">Keyword Match</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${r.keyword_match_pct}%;background:#b8860b"></div></div>
+          <span class="bar-val">${r.keyword_match_pct}%</span>
+        </div>
+      </div>
+      ${matchedSlice.length ? `
+      <div class="kw-section">
+        <div class="kw-label">✓ Matched Skills</div>
+        <div class="kw-tags">${matchedSlice.map(k => `<span class="kw-tag kw-matched">${k}</span>`).join('')}${r.matched_keywords.length > 8 ? `<span class="kw-tag kw-matched">+${r.matched_keywords.length-8} more</span>` : ''}</div>
+      </div>` : ''}
+      ${missingSlice.length ? `
+      <div class="kw-section" style="margin-top:8px">
+        <div class="kw-label">✗ Missing Skills</div>
+        <div class="kw-tags">${missingSlice.map(k => `<span class="kw-tag kw-missing">${k}</span>`).join('')}${r.missing_keywords.length > 5 ? `<span class="kw-tag kw-missing">+${r.missing_keywords.length-5} more</span>` : ''}</div>
+      </div>` : ''}
+    </div>
+  `;
+  return card;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
